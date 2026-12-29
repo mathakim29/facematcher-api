@@ -1,16 +1,9 @@
-= 🧑‍🤝‍🧑 Face Recognition API
+= Face Recognition API
 :toc:
-:icons: font
 
-image:https://img.shields.io/badge/Python-3-blue?logo=python&logoColor=white[Python]
-image:https://img.shields.io/badge/FastAPI-server-009688?logo=fastapi&logoColor=white[FastAPI]
-image:https://img.shields.io/badge/OpenCV-YuNet%20%2B%20SFace-red?logo=opencv[OpenCV]
-image:https://img.shields.io/badge/storage-stateless-brightgreen[Stateless]
-image:https://img.shields.io/badge/MX_Linux-ready-black?logo=linux&logoColor=white[MX Linux]
+A stateless service that detects and compares faces using OpenCV (YuNet + SFace) and FastAPI. Nothing is stored.
 
-TIP: A [.lime]#stateless# service that [.aqua]#detects# and [.fuchsia]#compares# faces. Nothing is stored.
-
-== 📁 Project structure
+== Structure
 
 ----
 app/
@@ -22,9 +15,7 @@ app/
 test.py
 ----
 
-== 🐧 Setup (MX Linux)
-
-Run from the folder containing `app/`:
+== Setup
 
 [source,bash]
 ----
@@ -33,48 +24,44 @@ source .venv/bin/activate
 pip install fastapi uvicorn python-multipart opencv-python numpy
 ----
 
-== 🚀 Run the server
+== Run
 
 [source,bash]
 ----
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ----
 
-Interactive docs are at `http://YOUR_IP:8000/docs`. Find your IP with `hostname -I`.
+Docs: `http://YOUR_IP:8000/docs` (get IP via `hostname -I`).
 
-== 🔌 Endpoints
+== Endpoints
 
 === POST /api/detect
 
-Send an image as the `file` form field. Add `?imgMode=true` to also get an annotated JPEG as base64.
+Form field: `file`. Optional query: `?imgMode=true` (adds base64 annotated JPEG).
 
-Returns `count` and `faces`, each with `box` (x, y, width, height), `score` and `embedding`.
+Returns `count` and `faces` (`box`, `score`, `embedding`).
 
 === POST /api/compare
 
-Send `file1` (exactly one face) and `file2` (one or more faces). Returns the similarity of every face in `file2`, and the best match (`null` if none).
+Form fields: `file1` (one face), `file2` (one or more faces). Returns similarity for each face in `file2` and the best match (`null` if none).
 
 [source,bash]
 ----
 curl -F file1=@one.jpg -F file2=@group.jpg http://127.0.0.1:8000/api/compare
 ----
 
-== Use without the server
+== CLI Usage
 
 [source,bash]
 ----
 python3 test.py one_face.jpg group.jpg
 ----
 
-== 📊 Scores
+== Scores
 
-`score`:: The detector's confidence that a box contains a face.
-`similarity`:: How alike two faces are. 0.363 or higher counts as a match.
+`score`:: Face detection confidence.
+`similarity`:: Face similarity (0.363+ is a match).
 
-Lookalikes, blur, poor lighting and side angles can cause errors.
+== Security
 
-== 🔒 Security
-
-WARNING: There is no authentication. Do not expose the server to the internet as is.
-
-Web pages on another origin also need CORS enabled. Face data is sensitive, so get consent before processing it.
+WARNING: No authentication. Do not expose publicly. Enable CORS if called from another origin.
