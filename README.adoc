@@ -1,67 +1,79 @@
-= Face Recognition API
+= FaceMatcher
 :toc:
 
-A stateless service that detects and compares faces using OpenCV (YuNet + SFace) and FastAPI. Nothing is stored.
+FaceMatcher is a stateless face detection and comparison service built with FastAPI and OpenCV's YuNet and SFace models. It serves a small browser interface at `/` and a JSON API under `/api`. Uploaded image bytes are processed in memory and are not saved by the application.
 
-== Structure
+== Requirements
 
-----
-app/
-  __init__.py    # detection, recognition, compare
-  main.py        # HTTP endpoints
-  models/
-    yunet.onnx
-    sface.onnx
-test.py
-----
+* Python 3.12 or newer
+* `uv` (recommended) or another Python package installer
 
-== Setup
+The ONNX model files are downloaded and checksum-verified by the custom build hook when building the package. The model files are also included in this repository.
+
+== Install and run
+
+Install the project and its dependencies:
 
 [source,bash]
 ----
-python3 -m venv .venv
-source .venv/bin/activate
-pip install fastapi uvicorn python-multipart opencv-python numpy
+uv sync
 ----
 
-== Run
+Start the API using the included command-line entry point:
 
 [source,bash]
 ----
-uvicorn app.main:app --host 0.0.0.0 --port 8000
+uv run facematcher
 ----
 
-Docs: `http://YOUR_IP:8000/docs` (get IP via `hostname -I`).
+This starts Uvicorn on `127.0.0.1:8771` with reload enabled. Open `http://127.0.0.1:8771/` for the browser interface or `http://127.0.0.1:8771/docs` for interactive API documentation.
 
-== Endpoints
-
-=== POST /api/detect
-
-Form field: `file`. Optional query: `?imgMode=true` (adds base64 annotated JPEG).
-
-Returns `count` and `faces` (`box`, `score`, `embedding`).
-
-=== POST /api/compare
-
-Form fields: `file1` (one face), `file2` (one or more faces). Returns similarity for each face in `file2` and the best match (`null` if none).
+To bind Uvicorn on a different host or port, run it directly:
 
 [source,bash]
 ----
-curl -F file1=@one.jpg -F file2=@group.jpg http://127.0.0.1:8000/api/compare
+uv run uvicorn facematcher:app --host 0.0.0.0 --port 8000
 ----
 
-== CLI Usage
+== API
+
+=== `POST /api/detect`
+
+Send an image as a multipart form field named `file`. The optional `imgMode` boolean query parameter adds a base64-encoded annotated JPEG in the `image` response field.
 
 [source,bash]
 ----
-python3 test.py one_face.jpg group.jpg
+curl -F file=@photo.jpg 'http://127.0.0.1:8771/api/detect'
+curl -F file=@photo.jpg 'http://127.0.0.1:8771/api/detect?imgMode=true'
 ----
 
-== Scores
+Successful responses contain a `count` and a `faces` array. Each face has a `[x, y, width, height]` `box`, a detection confidence `score`, and a normalized SFace `embedding` vector. Invalid images return HTTP 400.
 
-`score`:: Face detection confidence.
-`similarity`:: Face similarity (0.363+ is a match).
+=== `POST /api/compare`
+
+Send `file1` with exactly one face and `file2` with one or more faces. The response lists each face in the second image with its zero-based index, box, cosine similarity, and match result. `best` is the highest-scoring match, or `null` when no face meets the threshold. The default similarity threshold is `0.363`.
+
+[source,bash]
+----
+curl -F file1=@person.jpg -F file2=@group.jpg \
+  http://127.0.0.1:8771/api/compare
+----
+
+An image with anything other than exactly one face in `file1`, or no faces in `file2`, returns HTTP 400.
+
+== Project layout
+
+----
+facematcher/
+  __init__.py       # FastAPI app, detection and comparison
+  setup.py          # model download and checksum verification hook
+  models/           # YuNet and SFace ONNX models
+  static/index.html # browser interface
+pyproject.toml      # package metadata and dependencies
+uv.lock             # locked dependency versions
+hatch_build.py      # custom Hatch build hook
+----
 
 == Security
 
-WARNING: No authentication. Do not expose publicly. Enable CORS if called from another origin.
+The service has no authentication or request-level access control. Keep it on a trusted network or add suitable protection before exposing it publicly. The built-in command binds to localhost; binding to `0.0.0.0` makes it reachable on network interfaces. Face embeddings are returned by the detection API, so treat API responses as sensitive biometric data.
