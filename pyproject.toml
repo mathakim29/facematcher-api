@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "facefilter"
 version = "0.1.0"
-description = "Add your description here"
+description = "Stateless face detection and comparison API"
 readme = { file = "README.adoc", content-type = "text/plain" }
 authors = [
     { name = "Luqman Al-Hakim", email = "luqman.alhakim2903@gmail.com" }
@@ -13,11 +13,18 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "fastapi[standard]>=0.170.1",
+    "numpy",
     "opencv-python>=5.1.0.95",
 ]
 
 [project.scripts]
-facefilter = "facefilter.__main__:main"
+facefilter = "facefilter:main"
+
+[tool.hatch.build]
+artifacts = ["facefilter/models/*.onnx"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["facefilter"]
+
+[tool.hatch.build.hooks.custom]
+path = "hatch_build.py"
