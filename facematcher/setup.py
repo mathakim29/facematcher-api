@@ -3,7 +3,7 @@ from pathlib import Path
 from urllib.request import urlretrieve
 
 BASE = "https://github.com/opencv/opencv_zoo/raw/main/models"
-DIR = Path(__file__).resolve().parent / "app" / "models"
+DIR = Path(__file__).resolve().parent / "models"
 
 MODELS = {
     "yunet.onnx": (

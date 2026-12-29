@@ -92,7 +92,7 @@ def detect_faces(file: UploadFile = File(...), imgMode: bool = False):
 
 def main():
     uvicorn.run(
-        "facefilter:app",
+        "facematcher:app",
         host="127.0.0.1",
         port=8771,
         reload=True,

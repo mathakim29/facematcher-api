@@ -5,4 +5,4 @@ from hatchling.builders.hooks.plugin.interface import BuildHookInterface
 
 class CustomBuildHook(BuildHookInterface):
     def initialize(self, version, build_data):
-        runpy.run_path(str(Path(self.root) / "facefilter" / "setup.py"))
+        runpy.run_path(str(Path(self.root) / "facematcher" / "setup.py"))

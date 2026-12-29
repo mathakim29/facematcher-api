@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "facefilter"
+name = "facematcher"
 version = "0.1.0"
 description = "Stateless face detection and comparison API"
 readme = { file = "README.adoc", content-type = "text/plain" }
@@ -18,13 +18,13 @@ dependencies = [
 ]
 
 [project.scripts]
-facefilter = "facefilter:main"
+facematcher = "facematcher:main"
 
 [tool.hatch.build]
-artifacts = ["facefilter/models/*.onnx"]
+artifacts = ["facematcher/models/*.onnx"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["facefilter"]
+packages = ["facematcher"]
 
 [tool.hatch.build.hooks.custom]
 path = "hatch_build.py"
