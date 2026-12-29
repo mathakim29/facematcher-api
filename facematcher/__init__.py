@@ -7,6 +7,7 @@ import uvicorn
 
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 app = FastAPI()
 
 MODELS_DIR = Path(__file__).resolve().parent / "models"
@@ -73,6 +74,10 @@ def compare(image1: bytes, image2: bytes, threshold: float = THRESHOLD) -> dict:
 
     best = max(faces, key=lambda f: f["similarity"])
     return {"faces": faces, "best": best if best["match"] else None}
+
+@app.get("/")
+def index():
+    return FileResponse(Path(__file__).resolve().parent / "static" / "index.html")
 
 @app.post("/api/compare")
 def compare_faces(file1: UploadFile = File(...), file2: UploadFile = File(...)):

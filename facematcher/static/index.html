@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face filter</title>
+<style>
+  :root { color-scheme: light dark; --bg: #eef1f4; --ink: #17212b; --line: #8796a5; --hit: #0a7d4f; --miss: #b4532a; --btn: #2447b3; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #141b22; --ink: #e6edf3; --line: #5b6b7a; --hit: #3ecf8e; --miss: #f0916a; --btn: #5b7cf0; } }
+  body { margin: 0 auto; max-width: 52rem; padding: 2rem 1rem; background: var(--bg); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+  h1 { margin: 0; font-size: 2rem; }
+  .inputs { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.5rem 0; }
+  label { flex: 1 1 16rem; display: grid; gap: .5rem; padding: 1rem; border: 2px dashed var(--line); }
+  input { max-width: 100%; }
+  button { margin: 0 .5rem .5rem 0; padding: .6rem 1.2rem; border: 0; border-radius: 4px; background: var(--btn); color: #fff; font: inherit; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  canvas { display: block; max-width: 100%; height: auto; margin-top: 1rem; }
+  li.hit { color: var(--hit); font-weight: 600; }
+  li.miss { color: var(--miss); }
+</style>
+</head>
+<body>
+<h1>Face filter</h1>
+<p>Find one person in another photo. Photos aren’t saved.</p>
+
+<div class="inputs">
+  <label>Photo of the person (one face)<input type="file" id="one" accept="image/*"></label>
+  <label>Photo to search<input type="file" id="group" accept="image/*"></label>
+</div>
+
+<button id="compare">Find person</button>
+<button id="detect">Detect faces</button>
+
+<p id="status" role="status"></p>
+<ul id="list"></ul>
+<canvas id="canvas" width="0" height="0"></canvas>
+
+<script>
+const $ = id => document.getElementById(id);
+
+async function post(url, fields) {
+  const body = new FormData();
+  for (const [name, file] of Object.entries(fields)) body.append(name, file);
+  const res = await fetch(url, { method: "POST", body });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Request failed (${res.status})`);
+  return data;
+}
+
+async function draw(file, faces) {
+  const img = await createImageBitmap(file);
+  const canvas = $("canvas");
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0);
+  const size = Math.max(16, img.width / 45);
+  ctx.lineWidth = size / 6;
+  ctx.font = `bold ${size}px system-ui`;
+  faces.forEach((f, i) => {
+    const [x, y, w, h] = f.box;
+    ctx.strokeStyle = ctx.fillStyle = f.match === false ? "#f0916a" : "#3ecf8e";
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillText(i, x, Math.max(y - size / 3, size));
+  });
+}
+
+async function run(isCompare) {
+  const one = $("one").files[0], group = $("group").files[0];
+  $("list").replaceChildren();
+  $("canvas").width = $("canvas").height = 0;
+  if (!group || (isCompare && !one)) {
+    $("status").textContent = isCompare ? "Choose both photos first." : "Choose a photo to search first.";
+    return;
+  }
+  $("compare").disabled = $("detect").disabled = true;
+  $("status").textContent = "Working…";
+  try {
+    const data = isCompare
+      ? await post("/api/compare", { file1: one, file2: group })
+      : await post("/api/detect", { file: group });
+    await draw(group, data.faces);
+    if (isCompare) {
+      $("status").textContent = data.best ? `Found: face ${data.best.face}` : "Person not found.";
+      for (const f of data.faces) {
+        const li = document.createElement("li");
+        li.className = f.match ? "hit" : "miss";
+        li.textContent = `Face ${f.face}: ${f.similarity.toFixed(3)} (${f.match ? "match" : "no match"})`;
+        $("list").append(li);
+      }
+    } else {
+      $("status").textContent = `Faces found: ${data.count}`;
+    }
+  } catch (err) {
+    $("status").textContent = err.message;
+  } finally {
+    $("compare").disabled = $("detect").disabled = false;
+  }
+}
+
+$("compare").onclick = () => run(true);
+$("detect").onclick = () => run(false);
+</script>
+</body>
+</html>

@@ -237,13 +237,14 @@ wheels = [
 ]
 
 [[package]]
-name = "facefilter"
+name = "facematcher"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },
     { name = "numpy" },
     { name = "opencv-python" },
+    { name = "uvicorn" },
 ]
 
 [package.metadata]
@@ -251,6 +252,7 @@ requires-dist = [
     { name = "fastapi", extras = ["standard"], specifier = ">=0.170.1" },
     { name = "numpy" },
     { name = "opencv-python", specifier = ">=5.1.0.95" },
+    { name = "uvicorn", specifier = ">=0.58.0" },
 ]
 
 [[package]]
